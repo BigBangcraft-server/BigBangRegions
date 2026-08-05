@@ -391,7 +391,11 @@ public class BigBangRegions implements ModInitializer {
         containmentService = new RegionContainmentService(configManager, regionCache, roleResolver);
 
         // 11. Public API
-        api = new BigBangRegionsApiImpl(regionResolver, protectionService, containmentService);
+        api = new BigBangRegionsApiImpl(
+            regionResolver,
+            protectionService,
+            containmentService,
+            configManager.getConfig().getPlayerLandAllocation().getTargetDimension());
 
         // 10. Command registration
         RegionsCommand.initialize(permissionManager, selectionManager, regionCache, regionRepository, regionResolver, auditService, configManager);

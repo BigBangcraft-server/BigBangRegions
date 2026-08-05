@@ -13,6 +13,10 @@ import java.util.UUID;
 public interface BigBangRegionsApi {
     Optional<RegionView> getRegionAt(ServerLevel world, BlockPos pos);
 
+    default boolean canSetHome(ServerLevel world, BlockPos pos) {
+        return getRegionAt(world, pos).isPresent();
+    }
+
     ProtectionResult check(ProtectionContext context);
 
     boolean canPlayer(ServerPlayer player, BlockPos pos, RegionAction action);

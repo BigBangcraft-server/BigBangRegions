@@ -17,16 +17,23 @@ public class BigBangRegionsApiImpl implements BigBangRegionsApi {
     private final RegionResolver regionResolver;
     private final ProtectionService protectionService;
     private final RegionContainmentService containmentService;
+    private final String targetDimension;
 
     public BigBangRegionsApiImpl(RegionResolver regionResolver, ProtectionService protectionService) {
-        this(regionResolver, protectionService, null);
+        this(regionResolver, protectionService, null, null);
     }
 
     public BigBangRegionsApiImpl(RegionResolver regionResolver, ProtectionService protectionService,
                                  RegionContainmentService containmentService) {
+        this(regionResolver, protectionService, containmentService, null);
+    }
+
+    public BigBangRegionsApiImpl(RegionResolver regionResolver, ProtectionService protectionService,
+                                 RegionContainmentService containmentService, String targetDimension) {
         this.regionResolver = regionResolver;
         this.protectionService = protectionService;
         this.containmentService = containmentService;
+        this.targetDimension = targetDimension;
     }
 
     @Override
@@ -34,6 +41,15 @@ public class BigBangRegionsApiImpl implements BigBangRegionsApi {
         String dimension = world.dimension().location().toString();
         return regionResolver.resolveRegionAt(dimension, pos.getX(), pos.getY(), pos.getZ())
                 .map(RegionView::from);
+    }
+
+    @Override
+    public boolean canSetHome(ServerLevel world, BlockPos pos) {
+        if (targetDimension != null
+                && !targetDimension.equals(world.dimension().location().toString())) {
+            return true;
+        }
+        return getRegionAt(world, pos).isPresent();
     }
 
     @Override
