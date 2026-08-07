@@ -25,12 +25,14 @@ public class AllocationScheduler {
         if (config == null || !config.getPlayerLandAllocation().isEnabled()) return;
 
         tickCounter++;
+        coordinator.tickChunkPreparations();
+        int creationWorked = coordinator.processCreationWork(server);
 
         if (tickCounter % 20 == 0) {
             coordinator.releaseExpiredReservations();
         }
 
-        if (tickCounter % 5 == 0) {
+        if (tickCounter % 5 == 0 && creationWorked == 0) {
             int processed = coordinator.processNextRequest(server);
             if (processed > 0) {
                 LOGGER.debug("Processed {} allocation request step(s) this tick", processed);

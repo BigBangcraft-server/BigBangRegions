@@ -19,8 +19,11 @@ import net.minecraft.server.Bootstrap;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.LevelChunk;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,6 +31,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -121,6 +125,23 @@ public class TerrainAllocationCoordinatorDimensionTest {
         assertEquals(AllocationRequestState.FAILED_VALIDATION, reloaded.getState());
         assertTrue(reloaded.getFailureReason().contains("Dimensao alvo indisponivel"));
         assertTrue(reloaded.getFailureReason().contains("missing:test_dimension"));
+    }
+
+    @Test
+    public void waitsUntilEverySnapshotChunkIsLoaded() {
+        ServerLevel level = mock(ServerLevel.class);
+        ServerChunkCache chunkSource = mock(ServerChunkCache.class);
+        when(level.getChunkSource()).thenReturn(chunkSource);
+        long first = ChunkPos.asLong(1, 2);
+        long second = ChunkPos.asLong(3, 4);
+        RegionTerrainSnapshot.RestoreData data = new RegionTerrainSnapshot.RestoreData(
+            tempDir.resolve("restore.nbt"), 1L, List.of(), List.of(first, second));
+
+        when(chunkSource.getChunkNow(1, 2)).thenReturn(mock(LevelChunk.class));
+        assertFalse(TerrainAllocationCoordinator.areSnapshotChunksLoaded(level, data));
+
+        when(chunkSource.getChunkNow(3, 4)).thenReturn(mock(LevelChunk.class));
+        assertTrue(TerrainAllocationCoordinator.areSnapshotChunksLoaded(level, data));
     }
 
     @Test

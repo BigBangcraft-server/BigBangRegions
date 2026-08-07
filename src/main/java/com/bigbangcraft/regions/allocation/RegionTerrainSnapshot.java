@@ -113,6 +113,7 @@ final class RegionTerrainSnapshot {
         private Stage stage = Stage.BORDER;
         private int borderColumnIndex;
         private int borderY = UNSET_Y;
+        private boolean borderCaptureStarted;
         private int ceilingX;
         private int ceilingZ;
         private int platformIndex;
@@ -176,17 +177,19 @@ final class RegionTerrainSnapshot {
                 borderY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ());
                 return;
             }
-            if (borderY > bounds.getMinY()
+            if (!borderCaptureStarted && borderY > bounds.getMinY()
                 && TerrainAllocationCoordinator.isReplaceableBorderBlock(level, new BlockPos(column.getX(), borderY - 1, column.getZ()))) {
                 borderY--;
                 return;
             }
             if (borderY >= bounds.getMinY() && borderY <= endY) {
+                borderCaptureStarted = true;
                 captureIfReplaceable(level, new BlockPos(column.getX(), borderY++, column.getZ()));
                 return;
             }
             borderColumnIndex++;
             borderY = UNSET_Y;
+            borderCaptureStarted = false;
         }
 
         private void advanceCeiling(ServerLevel level) {

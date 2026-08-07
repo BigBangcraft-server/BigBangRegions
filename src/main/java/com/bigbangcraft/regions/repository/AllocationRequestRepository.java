@@ -30,11 +30,29 @@ public class AllocationRequestRepository {
     }
 
     public void saveOnConnection(Connection conn, AllocationRequest request) throws SQLException {
-        String sql = "INSERT OR REPLACE INTO player_region_allocation_requests (" +
+        String sql = "INSERT INTO player_region_allocation_requests (" +
                 "id, owner_uuid, requested_biome_option, target_dimension, state, source, " +
                 "requested_by_uuid, region_id, plot_slot_id, failure_reason, attempts, created_at, updated_at, " +
                 "completed_at, cancelled_at, retry_count, next_retry_at, preparation_attempt" +
-                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);";
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+                "ON CONFLICT(id) DO UPDATE SET " +
+                "owner_uuid = excluded.owner_uuid, " +
+                "requested_biome_option = excluded.requested_biome_option, " +
+                "target_dimension = excluded.target_dimension, " +
+                "state = excluded.state, " +
+                "source = excluded.source, " +
+                "requested_by_uuid = excluded.requested_by_uuid, " +
+                "region_id = excluded.region_id, " +
+                "plot_slot_id = excluded.plot_slot_id, " +
+                "failure_reason = excluded.failure_reason, " +
+                "attempts = excluded.attempts, " +
+                "created_at = excluded.created_at, " +
+                "updated_at = excluded.updated_at, " +
+                "completed_at = excluded.completed_at, " +
+                "cancelled_at = excluded.cancelled_at, " +
+                "retry_count = excluded.retry_count, " +
+                "next_retry_at = excluded.next_retry_at, " +
+                "preparation_attempt = excluded.preparation_attempt;";
         try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setString(1, request.getId());
             pstmt.setString(2, request.getOwnerUuid().toString());

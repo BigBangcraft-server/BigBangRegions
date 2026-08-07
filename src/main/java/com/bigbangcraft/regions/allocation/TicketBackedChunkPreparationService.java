@@ -2,12 +2,18 @@ package com.bigbangcraft.regions.allocation;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class TicketBackedChunkPreparationService implements ChunkPreparationService {
+    private static final Logger LOGGER = LoggerFactory.getLogger("BigBangRegions-ChunkPreparation");
+
     private record ActivePreparation(
         PreparationHandle handle,
         ServerLevel world,
@@ -58,16 +64,23 @@ public class TicketBackedChunkPreparationService implements ChunkPreparationServ
         long now = System.currentTimeMillis();
         for (Map.Entry<String, ActivePreparation> entry : activePreparations.entrySet()) {
             ActivePreparation active = entry.getValue();
+            if (active.readyNotified()) {
+                continue;
+            }
             if (now >= active.timeoutAt()) {
                 if (activePreparations.remove(entry.getKey(), active)) {
                     ticketManager.release(active.lease());
                     AllocationMetrics.increment("bigbangregions_prepare_timeout_total");
+                    List<String> notLoaded = new ArrayList<>();
+                    for (ChunkPos chunk : active.plan().requiredChunks()) {
+                        if (active.world().getChunkSource().getChunkNow(chunk.x, chunk.z) == null) {
+                            notLoaded.add(chunk.x + "," + chunk.z);
+                        }
+                    }
+                    LOGGER.warn("[BigBangRegions] Chunk preparation timed out request={} timeoutMs={} chunksNotLoaded={}",
+                        active.handle().requestId(), active.plan().timeout().toMillis(), notLoaded);
                     active.callback().onCompleted(active.handle(), PreparationResult.failed(PreparationResultType.TIMEOUT, "Chunk preparation timed out"));
                 }
-                continue;
-            }
-
-            if (active.readyNotified()) {
                 continue;
             }
 

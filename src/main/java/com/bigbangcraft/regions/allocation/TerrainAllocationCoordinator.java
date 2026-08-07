@@ -32,6 +32,7 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -99,6 +100,7 @@ public class TerrainAllocationCoordinator {
     private final PlotChunkPlanResolver chunkPlanResolver;
     private final RegionPreparationQueue preparationQueue;
     private final ChunkPreparationService chunkPreparationService;
+    private final RegionChunkTicketManager deletionChunkTicketManager = new SimpleRegionChunkTicketManager();
     private final LoadedWorldValidator loadedWorldValidator;
     private final BiomeAnchorLocator biomeAnchorLocator;
     private ExpansionVisualPipeline expansionVisualPipeline;
@@ -358,8 +360,6 @@ public class TerrainAllocationCoordinator {
     }
 
     public int processNextRequest(MinecraftServer server) {
-        chunkPreparationService.tick();
-
         List<AllocationRequest> active = requestRepository.getActiveRequests();
         AllocationMetrics.setGauge("bigbangregions_allocation_queue_size", active.size());
         if (active.isEmpty()) return 0;
@@ -384,6 +384,31 @@ public class TerrainAllocationCoordinator {
             return processRequest(request, level);
         }
         return 0;
+    }
+
+    /** Advances resumable region creation on every server tick. */
+    int processCreationWork(MinecraftServer server) {
+        long now = System.currentTimeMillis();
+        for (AllocationRequest request : requestRepository.getActiveRequests()) {
+            if (request.getState() != AllocationRequestState.REGION_CREATING
+                || request.getNextRetryAt() != null && request.getNextRetryAt() > now) {
+                continue;
+            }
+            ServerLevel level = resolveTargetLevel(server, request);
+            if (level == null) {
+                failRequest(request, AllocationRequestState.FAILED_VALIDATION,
+                    "Dimensao alvo indisponivel: " + request.getTargetDimension(), null);
+                return 1;
+            }
+            processRequest(request, level);
+            return 1;
+        }
+        return 0;
+    }
+
+    /** Polls temporary chunk tickets without coupling readiness to allocation-step scheduling. */
+    void tickChunkPreparations() {
+        chunkPreparationService.tick();
     }
 
     private ServerLevel resolveTargetLevel(MinecraftServer server, AllocationRequest request) {
@@ -1213,6 +1238,11 @@ public class TerrainAllocationCoordinator {
                     failDeletion(deletion, "Snapshot de restauração não encontrado");
                     return;
                 }
+                if (deletion.chunkTicket == null) {
+                    deletion.chunkTicket = deletionChunkTicketManager.acquire(
+                        deletion.level, snapshotChunks(data), deletion.chunkTicketId, Long.MAX_VALUE);
+                }
+                if (!areSnapshotChunksLoaded(deletion.level, data)) return;
                 deletion.cursor = new RegionTerrainSnapshot.RestoreCursor(deletion.level, data);
             }
 
@@ -2573,6 +2603,7 @@ public class TerrainAllocationCoordinator {
                 LOGGER.warn("Region {} was deleted but its obsolete restore snapshot could not be removed.", deletion.region.getId(), error);
             }
             pendingDeletions.remove(deletion.region.getId(), deletion);
+            releaseDeletionChunkTicket(deletion);
             ServerPlayer actor = deletion.actorUuid == null ? null : deletion.level.getServer().getPlayerList().getPlayer(deletion.actorUuid);
             if (actor != null) actor.sendSystemMessage(Component.literal("§aSeu terreno foi excluído e o terreno original foi restaurado."));
             LOGGER.info("Region deletion restore completed: id={}, blocks={}", deletion.region.getId(), deletion.cursor.restoredBlocks());
@@ -2583,9 +2614,37 @@ public class TerrainAllocationCoordinator {
 
     private void failDeletion(PendingDeletion deletion, String detail) {
         pendingDeletions.remove(deletion.region.getId(), deletion);
+        releaseDeletionChunkTicket(deletion);
         LOGGER.error("Region deletion restore failed; region remains protected id={}, detail={}", deletion.region.getId(), detail);
         ServerPlayer actor = deletion.actorUuid == null ? null : deletion.level.getServer().getPlayerList().getPlayer(deletion.actorUuid);
         if (actor != null) actor.sendSystemMessage(Component.literal("§cA restauração da região falhou; ela continua protegida. Contate a administração."));
+    }
+
+    private static Set<ChunkPos> snapshotChunks(RegionTerrainSnapshot.RestoreData data) {
+        Set<ChunkPos> chunks = new HashSet<>();
+        for (long packed : data.chunks()) {
+            chunks.add(new ChunkPos(packed));
+        }
+        return chunks;
+    }
+
+    static boolean areSnapshotChunksLoaded(ServerLevel level, RegionTerrainSnapshot.RestoreData data) {
+        for (long packed : data.chunks()) {
+            ChunkPos chunk = new ChunkPos(packed);
+            if (level.getChunkSource().getChunkNow(chunk.x, chunk.z) == null) return false;
+        }
+        return true;
+    }
+
+    private void releaseDeletionChunkTicket(PendingDeletion deletion) {
+        TicketLease ticket = deletion.chunkTicket;
+        deletion.chunkTicket = null;
+        if (ticket == null) return;
+        try {
+            deletionChunkTicketManager.release(ticket);
+        } catch (RuntimeException error) {
+            LOGGER.warn("Could not release deletion chunk ticket: region={}", deletion.region.getId(), error);
+        }
     }
 
     private void completeRegionDeletion(Region region, ServerLevel level, UUID actorUuid) {
@@ -2611,8 +2670,10 @@ public class TerrainAllocationCoordinator {
         private final Region region;
         private final ServerLevel level;
         private final UUID actorUuid;
+        private final UUID chunkTicketId = UUID.randomUUID();
         private final long startedAt = System.currentTimeMillis();
         private CompletableFuture<RegionTerrainSnapshot.RestoreData> snapshotRead;
+        private TicketLease chunkTicket;
         private RegionTerrainSnapshot.RestoreCursor cursor;
 
         private PendingDeletion(Region region, ServerLevel level, UUID actorUuid) {

@@ -81,6 +81,41 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+def buildVersionFile = file("version.build")
+
+tasks.register('incrementBuildVersion') {
+	outputs.file(buildVersionFile)
+	doLast {
+		def current = buildVersionFile.isFile() ? buildVersionFile.text.trim().toInteger() : 0
+		def next = current + 1
+		buildVersionFile.text = next.toString()
+		println "Build version incremented: ${current} -> ${next}"
+	}
+}
+
+def generatedResources = file("$buildDir/generated-resources")
+sourceSets.main.resources.srcDir generatedResources
+
+tasks.register('generateBuildInfo') {
+	dependsOn 'incrementBuildVersion'
+	outputs.dir(generatedResources)
+	doLast {
+		def buildNumber = buildVersionFile.isFile() ? buildVersionFile.text.trim() : "0"
+		def props = new File(generatedResources, "build_info.properties")
+		props.text = "build.version=${buildNumber}\nmod.version=${project.version}\nbuild.date=${new Date().format('yyyy-MM-dd HH:mm:ss')}\n"
+	}
+}
+
+processResources {
+	dependsOn 'generateBuildInfo'
+}
+
+tasks.configureEach {
+	if (name == 'sourcesJar') {
+		dependsOn 'generateBuildInfo'
+	}
+}
+
 test {
 	useJUnitPlatform()
 }
