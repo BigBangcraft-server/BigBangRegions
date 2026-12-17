@@ -36,6 +36,8 @@ public class RegionGuiHandler {
                 return;
             }
 
+            if (RegionPhone.panel(player, null, "Escolha o bioma",
+                    () -> new BiomeSelectionMenu(0, player.getInventory(), player))) return;
             SimpleMenuProvider menuProvider = new SimpleMenuProvider(
                 (containerId, playerInventory, playerEntity) -> new BiomeSelectionMenu(containerId, playerInventory, player),
                 Component.literal("§8Escolha o bioma do seu terreno")
@@ -45,6 +47,7 @@ public class RegionGuiHandler {
     }
 
     public static void openMainMenu(ServerPlayer player, Region region) {
+        if (RegionPhone.open(player, region)) return;
         SimpleMenuProvider menuProvider = new SimpleMenuProvider(
             (containerId, playerInventory, playerEntity) -> new RegionMainMenu(containerId, playerInventory, player, region),
             Component.literal("§8Seu terreno")
@@ -53,31 +56,43 @@ public class RegionGuiHandler {
     }
 
     public static void openExpansionDirections(ServerPlayer player, Region region) {
+        if (RegionPhone.panel(player, region, "Expandir terreno",
+                () -> new RegionExpansionMenu(0, player.getInventory(), player, region, 0, null, 0))) return;
         player.openMenu(new SimpleMenuProvider((id, inv, entity) ->
             new RegionExpansionMenu(id, inv, player, region, 0, null, 0), Component.literal("§8Expandir terreno")));
     }
 
     public static void openExpansionSizes(ServerPlayer player, Region region, ExpansionDirection direction) {
+        if (RegionPhone.panel(player, region, "Escolha o incremento",
+                () -> new RegionExpansionMenu(0, player.getInventory(), player, region, 1, direction, 0))) return;
         player.openMenu(new SimpleMenuProvider((id, inv, entity) ->
             new RegionExpansionMenu(id, inv, player, region, 1, direction, 0), Component.literal("§8Escolha o incremento")));
     }
 
     public static void openExpansionConfirm(ServerPlayer player, Region region, ExpansionDirection direction, int increment) {
+        if (RegionPhone.panel(player, region, "Confirmar expansão",
+                () -> new RegionExpansionMenu(0, player.getInventory(), player, region, 2, direction, increment))) return;
         player.openMenu(new SimpleMenuProvider((id, inv, entity) ->
             new RegionExpansionMenu(id, inv, player, region, 2, direction, increment), Component.literal("§8Confirmar expansão")));
     }
 
     public static void openChunkLoaderMenu(ServerPlayer player, Region region, int pageX, int pageZ) {
+        if (RegionPhone.panel(player, region, "Chunk loader",
+                () -> new RegionChunkLoaderMenu(0, player.getInventory(), player, region, pageX, pageZ))) return;
         player.openMenu(new SimpleMenuProvider((id, inv, entity) ->
             new RegionChunkLoaderMenu(id, inv, player, region, pageX, pageZ), Component.literal("§8Chunk loader")));
     }
 
     public static void openChunkLoaderMenu(ServerPlayer player, Region region) {
+        if (RegionPhone.panel(player, region, "Chunk loader",
+                () -> new RegionChunkLoaderMenu(0, player.getInventory(), player, region))) return;
         player.openMenu(new SimpleMenuProvider((id, inv, entity) ->
             new RegionChunkLoaderMenu(id, inv, player, region), Component.literal("§8Chunk loader")));
     }
 
     public static void openDeleteConfirmationMenu(ServerPlayer player, Region region) {
+        if (RegionPhone.panel(player, region, "Confirmar exclusão",
+                () -> new RegionDeleteConfirmMenu(0, player.getInventory(), player, region))) return;
         SimpleMenuProvider menuProvider = new SimpleMenuProvider(
             (containerId, playerInventory, playerEntity) -> new RegionDeleteConfirmMenu(containerId, playerInventory, player, region),
             Component.literal("§8Confirmar exclusão")
@@ -86,6 +101,7 @@ public class RegionGuiHandler {
     }
 
     public static void openMembersMenu(ServerPlayer player, Region region) {
+        if (RegionMembersPhone.open(player, region)) return;
         SimpleMenuProvider menuProvider = new SimpleMenuProvider(
             (containerId, playerInventory, playerEntity) -> new RegionMembersMenu(containerId, playerInventory, player, region),
             Component.literal("§8Membros")
@@ -94,6 +110,7 @@ public class RegionGuiHandler {
     }
 
     public static void openInvitesMenu(ServerPlayer player, Region region) {
+        if (RegionInvitePhone.manage(player, region)) return;
         SimpleMenuProvider menuProvider = new SimpleMenuProvider(
             (containerId, playerInventory, playerEntity) -> new RegionInvitesMenu(containerId, playerInventory, player, region),
             Component.literal("§8Convites")
@@ -102,6 +119,7 @@ public class RegionGuiHandler {
     }
 
     public static void openInviteInboxMenu(ServerPlayer player) {
+        if (RegionInvitePhone.inbox(player)) return;
         SimpleMenuProvider menuProvider = new SimpleMenuProvider(
             (containerId, playerInventory, playerEntity) -> new RegionInviteInboxMenu(containerId, playerInventory, player),
             Component.literal("§8Convites recebidos")
@@ -110,6 +128,7 @@ public class RegionGuiHandler {
     }
 
     public static void openSentInvitesMenu(ServerPlayer player, Region region) {
+        if (RegionInvitePhone.sent(player, region)) return;
         SimpleMenuProvider menuProvider = new SimpleMenuProvider(
             (containerId, playerInventory, playerEntity) -> new RegionInviteSentMenu(containerId, playerInventory, player, region),
             Component.literal("§8Convites enviados")
@@ -118,6 +137,7 @@ public class RegionGuiHandler {
     }
 
     public static void openFriendsMenu(ServerPlayer player) {
+        if (RegionFriendsPhone.open(player)) return;
         SimpleMenuProvider menuProvider = new SimpleMenuProvider(
             (containerId, playerInventory, playerEntity) -> new RegionFriendsMenu(containerId, playerInventory, player),
             Component.literal("§8Regiões de amigos")
@@ -141,6 +161,7 @@ public class RegionGuiHandler {
     }
 
     public static void openFlagsMenu(ServerPlayer player, Region region) {
+        if (RegionFlagPhone.categories(player, region)) return;
         SimpleMenuProvider menuProvider = new SimpleMenuProvider(
             (containerId, playerInventory, playerEntity) -> new RegionFlagsMenu(containerId, playerInventory, player, region),
             Component.literal("§8Flags")
@@ -149,6 +170,7 @@ public class RegionGuiHandler {
     }
 
     public static void openFlagsCategoryMenu(ServerPlayer player, Region region, String category) {
+        if (RegionFlagPhone.category(player, region, category)) return;
         SimpleMenuProvider menuProvider = new SimpleMenuProvider(
             (containerId, playerInventory, playerEntity) -> new RegionFlagCategoryMenu(containerId, playerInventory, player, region, category),
             Component.literal("§8" + category)
@@ -157,6 +179,8 @@ public class RegionGuiHandler {
     }
 
     public static void openAdminMenu(ServerPlayer player, Region region) {
+        if (RegionPhone.panel(player, region, "Painel administrativo",
+                () -> new RegionAdminMenu(0, player.getInventory(), player, region))) return;
         SimpleMenuProvider menuProvider = new SimpleMenuProvider(
             (containerId, playerInventory, playerEntity) -> new RegionAdminMenu(containerId, playerInventory, player, region),
             Component.literal("§8Painel administrativo")
@@ -194,7 +218,7 @@ public class RegionGuiHandler {
         return regions;
     }
 
-    private static Region findOwnedRegion(UUID uuid) {
+    static Region findOwnedRegion(UUID uuid) {
         for (Region region : BigBangRegions.getRegionCache().getAll()) {
             if (region.getType() == RegionType.PLAYER_REGION && "ACTIVE".equals(region.getStatus())
                 && uuid.equals(region.getOwnerUuid())) {

@@ -18,6 +18,8 @@ BigBang Regions é a fundação funcional do sistema de proteção territorial p
 2. Coloque-o na pasta `mods` do seu servidor Fabric.
 3. Inicie o servidor. A configuração padrão será gerada em `config/bigbangregions/config.json` e a base de dados SQLite em `config/bigbangregions/regions.db`.
 
+Com o Big Minecraft Addons compatível no servidor e no cliente, a página principal, os membros, as flags de um terreno ativo, os convites recebidos e enviados e os terrenos de amigos podem abrir no celular do treinador. No celular, a alteração de flags verifica os cargos definidos em `editableBy`; as quatro flags de interação de visitantes pedem confirmação e recusam valores desatualizados. Flags de outros tipos permanecem apenas informativas. Ao responder a um convite, o serviço confere novamente o destinatário e o estado; ao aceitar, também verifica o prazo. Antes do teleporte, a associação ao terreno é conferida novamente. A gestão de membros pede confirmação para mudanças de cargo, remoção e solicitação de transferência, e usa os serviços de permissão e convites existentes. O celular também inclui escolha do bioma, expansão com resumo do custo, exclusão com confirmação, gestão de chunks e painel administrativo. Sem o Addons, o comando `/region` mantém o menu vanilla.
+
 ## Compatibilidade
 * Compatível com clientes vanilla Minecraft 1.21.1.
 * Integração opcional e transparente com LuckPerms via `fabric-permissions-api`.

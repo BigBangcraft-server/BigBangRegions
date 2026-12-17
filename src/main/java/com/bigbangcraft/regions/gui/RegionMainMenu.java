@@ -66,6 +66,14 @@ public class RegionMainMenu extends ChestMenu {
         ));
     }
 
+    Container phoneItems() {
+        return getContainer();
+    }
+
+    void phoneClick(int slot) {
+        clicked(slot, 0, ClickType.PICKUP, player);
+    }
+
     private ItemStack button(net.minecraft.world.item.Item item, String name, String... loreLines) {
         ItemStack stack = new ItemStack(item);
         stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));

@@ -67,7 +67,7 @@ public class RegionExpansionMenu extends ChestMenu {
     private ItemStack sizeButton(int amount, RegionBounds target) {
         long added = area(target) - area(region.getBounds());
         long price = added * BigBangRegions.getConfigManager().getConfig().getRegionExpansion().getPricePerAddedBlock();
-        return button(Items.GOLD_INGOT, "§e+" + amount + " blocos", "§7Área nova: " + added, "§7Custo: " + price + " gemas");
+        return button(Items.GOLD_INGOT, "§e+" + amount + (amount == 1 ? " bloco" : " blocos"), "§7Área nova: " + added, "§7Custo: " + price + " gemas");
     }
 
     private ItemStack button(net.minecraft.world.item.Item item, String name, String... lines) {
